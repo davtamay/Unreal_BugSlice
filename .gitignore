@@ -1,0 +1,99 @@
+###############################################################################
+# Unreal Engine – Core Generated Folders
+###############################################################################
+
+# Build outputs
+Binaries/
+Build/
+DerivedDataCache/
+Intermediate/
+
+# Local saved data (logs, autosaves, backups)
+Saved/
+
+# Engine-generated project files
+.vs/
+.idea/
+.vscode/
+*.VC.db
+*.VC.opendb
+*.sln
+*.xcodeproj
+*.xcworkspace
+
+###############################################################################
+# Unreal Editor / Platform Specific
+###############################################################################
+
+# Mac
+.DS_Store
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Linux
+*~
+
+###############################################################################
+# Unreal Packaging / Cooking
+###############################################################################
+
+# Packaged builds
+StagedBuilds/
+Saved/StagedBuilds/
+
+# Crash reports
+Saved/Crashes/
+CrashReportClient/
+
+###############################################################################
+# Unreal Shader / Asset Caches
+###############################################################################
+
+# Shader compilation caches
+Saved/ShaderDebugInfo/
+Saved/ShaderWorkingDir/
+DerivedDataCache/
+
+###############################################################################
+# Unreal Plugins (generated)
+###############################################################################
+
+# Plugin binaries & intermediates (keep source!)
+Plugins/**/Binaries/
+Plugins/**/Intermediate/
+
+###############################################################################
+# Unreal Build Tool / Automation
+###############################################################################
+
+# Build artifacts
+*.target
+*.modules
+*.version
+
+# UBT logs
+Saved/Logs/
+
+###############################################################################
+# Optional – Ignore IDE user configs
+###############################################################################
+
+*.user
+*.suo
+*.opensdf
+*.log
+
+###############################################################################
+# Keep These (Explicitly NOT Ignored)
+###############################################################################
+
+!Config/
+!Content/
+!Source/
+!Plugins/**/Source/
+!Plugins/**/Resources/
+!*.uproject
+!*.uplugin
