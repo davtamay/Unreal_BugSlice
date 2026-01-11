@@ -45,6 +45,44 @@ void AExperienceDirector::BeginPlay()
 	}
 
 	BP_OnReturnedToVirtual();
+
+	// Apply single-toggle quick start first (recommended workflow)
+	ApplyQuickStartIfEnabled();
+
+	// Legacy workflow (kept): auto-start experience only if SpawnConfig says auto-start waves
+	if (!bDebugQuickStart && bDebugAutoStartExperience && SpawnConfig && SpawnConfig->bDebugAutoStartWaves)
+	{
+		// IMPORTANT: if we auto-start via legacy path, we STILL want to skip tutorials
+		// and bypass spawn gates, otherwise tutorial confirmation can stall the experience.
+		ApplySpawnRuntimeOverridesForDebug(true, bDebugQuickStartForceTargetsVisible);
+
+		if (bDebugSkipTransition)
+		{
+			State = EExperienceState::Playing;
+			bLatched = true;
+
+			CancelPendingStart();
+
+			SetShellFade(0.0f);
+			SetShellSetEnabled(false);
+
+			BP_OnEnteredReality();
+
+			if (UWorld* World = GetWorld())
+			{
+				if (USliceSpawnSubsystem* Spawn = World->GetSubsystem<USliceSpawnSubsystem>())
+				{
+					Spawn->NotifyExperienceEnteredReality();
+				}
+			}
+
+			StartWavesNow();
+		}
+		else
+		{
+			RequestStart();
+		}
+	}
 }
 
 void AExperienceDirector::Tick(float DeltaSeconds)
@@ -118,7 +156,6 @@ void AExperienceDirector::Tick(float DeltaSeconds)
 void AExperienceDirector::RequestStart()
 {
 	if (bLatched) return;
-	//if (State != EExperienceState::VirtualWaiting) return;
 
 	bLatched = true;
 	CancelPendingStart();
@@ -186,6 +223,74 @@ void AExperienceDirector::CancelPendingStart()
 		World->GetTimerManager().ClearTimer(StartWavesTimerHandle);
 	}
 }
+
+// ----------------------------
+// NEW: Debug QuickStart plumbing
+// ----------------------------
+
+void AExperienceDirector::ApplySpawnRuntimeOverridesForDebug(bool bEnableQuickStart, bool bForceTargetsVisible)
+{
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return;
+	}
+
+	USliceSpawnSubsystem* Spawn = World->GetSubsystem<USliceSpawnSubsystem>();
+	if (!Spawn)
+	{
+		return;
+	}
+
+	FSliceSpawnRuntimeDebugOverrides Overrides;
+	Overrides.bQuickStart = bEnableQuickStart;
+	Overrides.bBypassStartGate = bEnableQuickStart;
+	Overrides.bSkipAllTutorials = bEnableQuickStart;
+	Overrides.bForceTargetsVisible = bForceTargetsVisible;
+
+	Spawn->SetRuntimeDebugOverrides(Overrides);
+
+	// Also latch gates so SpawnSubsystem won't wait for tutorial confirmation / passthrough.
+	if (bEnableQuickStart)
+	{
+		Spawn->NotifyExperienceEnteredReality();
+		Spawn->NotifyTutorialFinished(TEXT("DebugQuickStart"));
+	}
+}
+
+void AExperienceDirector::ApplyQuickStartIfEnabled()
+{
+	if (!bDebugQuickStart)
+	{
+		return;
+	}
+
+	ApplySpawnRuntimeOverridesForDebug(true, bDebugQuickStartForceTargetsVisible);
+
+	// If we want the normal transition animation, use RequestStart().
+	if (!bDebugQuickStartSkipTransition)
+	{
+		RequestStart();
+		return;
+	}
+
+	// Hard jump to Playing
+	State = EExperienceState::Playing;
+	bLatched = true;
+
+	CancelPendingStart();
+
+	SetShellFade(0.0f);
+	SetShellSetEnabled(false);
+
+	BP_OnEnteredReality();
+
+	StartWavesNow();
+}
+
+// ----------------------------
+// Shell + lifecycle (unchanged)
+// ----------------------------
 
 void AExperienceDirector::SetShellFade(float Fade01)
 {

@@ -5,6 +5,8 @@
 #include "Engine/Texture2D.h"
 #include "SliceTargetArchetype.generated.h"
 
+class APortalVfxActor;
+
 USTRUCT(BlueprintType)
 struct FSlicePlacementOverrides
 {
@@ -40,23 +42,45 @@ struct FSliceTutorialInfo
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Tutorial")
 	bool bShowOnUnlock = false;
 
-	// NEW: DataTable chain key to play (ex: Intro, Enemy_NewType)
+	// DataTable chain key to play (ex: Intro, Enemy_NewType)
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Tutorial", meta = (EditCondition = "bShowOnUnlock"))
 	FName TutorialKey = NAME_None;
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Tutorial", meta = (EditCondition = "bShowOnUnlock"))
-	TSubclassOf<class UUserWidget> TutorialWidgetClass;
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Tutorial", meta = (EditCondition = "bShowOnUnlock"))
-	TObjectPtr<UTexture2D> Icon = nullptr;
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Tutorial", meta = (EditCondition = "bShowOnUnlock"))
-	FText Title;
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Tutorial", meta = (EditCondition = "bShowOnUnlock", MultiLine = "true"))
-	FText Body;
 };
 
+USTRUCT(BlueprintType)
+struct FSlicePortalSettings
+{
+	GENERATED_BODY()
+
+	// If true, this archetype will spawn with a portal VFX.
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Portal")
+	bool bUsePortal = true;
+
+	// Optional override per archetype. If null, subsystem will use the Config default portal class.
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Portal", meta = (EditCondition = "bUsePortal"))
+	TSubclassOf<APortalVfxActor> PortalClassOverride;
+
+	// Portal diameter in centimeters (Unreal units). 100cm = 1m.
+	// Tune this per enemy size so the portal reads correctly.
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Portal", meta = (ClampMin = "10.0", EditCondition = "bUsePortal"))
+	float PortalDiameterCm = 120.0f;
+
+	// Offset applied to the portal transform relative to the chosen spawn transform.
+	// Example: lift slightly so the ring doesn't clip the floor.
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Portal", meta = (EditCondition = "bUsePortal"))
+	FVector PortalSpawnOffsetCm = FVector(0.0f, 0.0f, 0.0f);
+
+	// When should the enemy actor actually spawn relative to the portal opening?
+	// 0.0 = spawn immediately as the portal begins opening (good for "pushing through" illusion).
+	// 1.0 = spawn when portal is fully open.
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Portal", meta = (ClampMin = "0.0", ClampMax = "1.0", EditCondition = "bUsePortal"))
+	float SpawnAtOpenAlpha = 0.35f;
+
+	// Extra delay (seconds) added after the open-alpha moment, if you want a more dramatic beat.
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Portal", meta = (ClampMin = "0.0", EditCondition = "bUsePortal"))
+	float ExtraSpawnDelaySeconds = 0.0f;
+};
 
 UCLASS(BlueprintType)
 class METAISDKSAMPLE_API USliceTargetArchetype : public UDataAsset
@@ -94,4 +118,8 @@ public:
 	// --- NEW: tutorial payload shown on unlock (pauses the wave) ---
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Progression")
 	FSliceTutorialInfo Tutorial;
+
+	// --- NEW: portal VFX per archetype ---
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Portal")
+	FSlicePortalSettings Portal;
 };

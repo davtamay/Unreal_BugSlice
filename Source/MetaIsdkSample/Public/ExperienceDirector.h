@@ -34,6 +34,31 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Experience")
 	void RequestRecoverToVirtual();
 
+	// ----------------------------
+	// Debug (legacy)
+	// ----------------------------
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Experience|Debug")
+	bool bDebugAutoStartExperience = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Experience|Debug")
+	bool bDebugSkipTransition = false;
+
+	// ----------------------------
+	// Debug (recommended single-toggle workflow)
+	// ----------------------------
+	// If true: skips tutorial gating + forces spawn start gate open + starts the experience.
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Experience|Debug")
+	bool bDebugQuickStart = false;
+
+	// If true and QuickStart is on: jump straight to Playing (no dissolve).
+	// If false: call RequestStart() so your normal transition runs.
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Experience|Debug")
+	bool bDebugQuickStartSkipTransition = true;
+
+	// Optional: force targets visible in debug (pushes into SpawnSubsystem runtime overrides).
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Experience|Debug")
+	bool bDebugQuickStartForceTargetsVisible = false;
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaSeconds) override;
@@ -114,6 +139,10 @@ private:
 	void BeginTransition(EExperienceState NewState, float FromFade, float ToFade);
 	void StartWavesNow();
 	void CancelPendingStart();
+
+	// NEW: QuickStart helpers
+	void ApplySpawnRuntimeOverridesForDebug(bool bEnableQuickStart, bool bForceTargetsVisible);
+	void ApplyQuickStartIfEnabled();
 
 private:
 	EExperienceState State = EExperienceState::VirtualWaiting;

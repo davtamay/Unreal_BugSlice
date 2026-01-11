@@ -3,11 +3,20 @@
 #include "Engine/World.h"
 #include "Kismet/GameplayStatics.h"
 #include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerController.h"
 
 #include "SliceSpawnSubsystem.h"
 #include "SliceTargetArchetype.h"
 #include "SliceTutorialModalIsdkActor.h"
 #include "HealthComponent.h"
+
+#include "SlicePlayerController.h"
+
+ASliceHUD::ASliceHUD()
+{
+	// No ticking needed anymore (threat UI is in PlayerController)
+	PrimaryActorTick.bCanEverTick = false;
+}
 
 void ASliceHUD::BeginPlay()
 {
@@ -24,6 +33,54 @@ void ASliceHUD::BeginPlay()
 	}
 
 	BindToHealthComponent();
+}
+
+void ASliceHUD::SetTutorialAnchorComponent(USceneComponent* InAnchor)
+{
+	TutorialAnchor = InAnchor;
+}
+
+void ASliceHUD::RegisterTutorialModal(ASliceTutorialModalIsdkActor* Modal)
+{
+	if (!Modal)
+	{
+		return;
+	}
+
+	ActiveModal = Modal;
+}
+
+void ASliceHUD::DestroyActiveModal()
+{
+	if (ActiveModal)
+	{
+		ActiveModal->Destroy();
+		ActiveModal = nullptr;
+	}
+}
+
+void ASliceHUD::HandleTutorialRequested(FName TutorialKey, const USliceTargetArchetype* Archetype)
+{
+	if (!IsValid(ActiveModal) || !SpawnSubsystem)
+	{
+		return;
+	}
+
+	ActiveModal->PlayTutorial(TutorialKey, Archetype, SpawnSubsystem);
+}
+
+void ASliceHUD::HandlePlayerDied(AActor* DeadActor)
+{
+	if (!SpawnSubsystem)
+	{
+		return;
+	}
+
+	const bool bRequested = SpawnSubsystem->RequestTutorialByKey(DeathTutorialKey);
+
+	UE_LOG(LogTemp, Log, TEXT("SliceHUD: Death tutorial requested (%s) for %s"),
+		bRequested ? TEXT("true") : TEXT("false"),
+		DeadActor ? *DeadActor->GetName() : TEXT("null"));
 }
 
 void ASliceHUD::BindToHealthComponent()
@@ -48,58 +105,25 @@ void ASliceHUD::BindToHealthComponent()
 		return;
 	}
 
-	// Your delegate signature matches: OnDied(AActor* DeadActor)
 	Health->OnDied.AddDynamic(this, &ASliceHUD::HandlePlayerDied);
 }
 
-void ASliceHUD::SetTutorialAnchorComponent(USceneComponent* InAnchor)
+void ASliceHUD::SetThreatRing(const FVector2D& ThreatDir, float Intensity, float ConeHalfAngleDeg)
 {
-	TutorialAnchor = InAnchor;
-}
-
-void ASliceHUD::RegisterTutorialModal(ASliceTutorialModalIsdkActor* Modal)
-{
-	if (!Modal)
+	UWorld* World = GetWorld();
+	if (!World)
 	{
 		return;
 	}
 
-	ActiveModal = Modal;
-}
-
-void ASliceHUD::HandleTutorialRequested(FName TutorialKey, const USliceTargetArchetype* Archetype)
-{
-	if (!IsValid(ActiveModal) || !SpawnSubsystem)
+	APlayerController* PC = UGameplayStatics::GetPlayerController(World, 0);
+	ASlicePlayerController* SlicePC = Cast<ASlicePlayerController>(PC);
+	if (!SlicePC)
 	{
+		// If you forgot to set your GameMode PlayerControllerClass, you'll land here.
+		UE_LOG(LogTemp, Verbose, TEXT("SliceHUD: PlayerController is not ASlicePlayerController (cannot forward threat ring)."));
 		return;
 	}
 
-	// ✅ Important fix:
-	// Pass the archetype through when you have one (unlock tutorials),
-	// but Death tutorial comes through as nullptr and that's fine.
-	ActiveModal->PlayTutorial(TutorialKey, Archetype, SpawnSubsystem);
-}
-
-void ASliceHUD::HandlePlayerDied(AActor* DeadActor)
-{
-	if (!SpawnSubsystem)
-	{
-		return;
-	}
-
-	// ✅ This triggers the same DataTable-driven modal system.
-	const bool bRequested = SpawnSubsystem->RequestTutorialByKey(DeathTutorialKey);
-
-	UE_LOG(LogTemp, Log, TEXT("SliceHUD: Death tutorial requested (%s) for %s"),
-		bRequested ? TEXT("true") : TEXT("false"),
-		DeadActor ? *DeadActor->GetName() : TEXT("null"));
-}
-
-void ASliceHUD::DestroyActiveModal()
-{
-	if (ActiveModal)
-	{
-		ActiveModal->Destroy();
-		ActiveModal = nullptr;
-	}
+	SlicePC->SetThreatRing(ThreatDir, Intensity, ConeHalfAngleDeg);
 }

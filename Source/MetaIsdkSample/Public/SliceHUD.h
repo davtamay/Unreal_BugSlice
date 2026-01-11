@@ -16,8 +16,12 @@ class METAISDKSAMPLE_API ASliceHUD : public AHUD
 	GENERATED_BODY()
 
 public:
+	ASliceHUD();                 // <-- defined in .cpp
 	virtual void BeginPlay() override;
 
+	// -------------------------
+	// Tutorial API
+	// -------------------------
 	UFUNCTION(BlueprintCallable, Category = "Tutorial")
 	void SetTutorialAnchorComponent(USceneComponent* InAnchor);
 
@@ -30,25 +34,25 @@ public:
 	UPROPERTY(Transient)
 	TObjectPtr<ASliceTutorialModalIsdkActor> ActiveModal = nullptr;
 
+	// -------------------------
+	// Threat Ring API (forwarder to PlayerController)
+	// -------------------------
+	UFUNCTION(BlueprintCallable, Category = "Threat UI")
+	void SetThreatRing(const FVector2D& ThreatDir, float Intensity, float ConeHalfAngleDeg);
+
 protected:
-	// If you already set this elsewhere, keep it. Otherwise assign via RegisterTutorialModal().
-	// Optional anchor (you already had this)
 	TWeakObjectPtr<USceneComponent> TutorialAnchor;
 
-	// Spawn subsystem
 	UPROPERTY(Transient)
 	TObjectPtr<USliceSpawnSubsystem> SpawnSubsystem = nullptr;
 
-	// ✅ New: which key to play when player dies
 	UPROPERTY(EditDefaultsOnly, Category = "Tutorial")
 	FName DeathTutorialKey = TEXT("Death");
 
 private:
-	// ✅ Hook the spawner tutorial event → play modal
 	UFUNCTION()
 	void HandleTutorialRequested(FName TutorialKey, const USliceTargetArchetype* Archetype);
 
-	// ✅ Hook health death event → request tutorial key
 	UFUNCTION()
 	void HandlePlayerDied(AActor* DeadActor);
 

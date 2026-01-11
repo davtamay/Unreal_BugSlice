@@ -2,17 +2,27 @@
 
 #include "CoreMinimal.h"
 #include "Engine/DataAsset.h"
-#include "SliceTargetArchetype.h"
-#include "Materials/MaterialInterface.h"
 #include "Engine/EngineTypes.h"
+#include "Materials/MaterialInterface.h"
+#include "SliceTargetArchetype.h"
 #include "SliceSpawnConfig.generated.h"
 
+class APortalVfxActor;
+
+/**
+ * Central tuning for the slice spawn system.
+ * - Placement and pacing defaults
+ * - Global debug controls
+ * - NEW: Portal defaults + pooling knobs
+ * - NEW: Debug bypass for tutorial/passthrough start gating
+ */
 UCLASS(BlueprintType)
 class METAISDKSAMPLE_API USliceSpawnConfig : public UDataAsset
 {
 	GENERATED_BODY()
 
 public:
+	// -------- Targets --------
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spawn|Targets")
 	TArray<TObjectPtr<USliceTargetArchetype>> TargetPool;
 
@@ -45,7 +55,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spawn|Placement", meta = (ClampMin = "0.0", ClampMax = "1.0"))
 	float ViewCenterBias = 0.65f;
 
-	// -------- New: Anti-overlap --------
+	// -------- Anti-overlap --------
 	// Prevents spawning inside or too close to other actors (including already spawned targets).
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spawn|AntiOverlap")
 	bool bRejectIfOverlaps = true;
@@ -59,7 +69,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spawn|AntiOverlap")
 	TArray<TEnumAsByte<EObjectTypeQuery>> OverlapObjectTypes;
 
-	// -------- New: Anti-occlusion (don’t spawn “in front of” other targets) --------
+	// -------- Anti-occlusion (don’t spawn “in front of” other targets) --------
 	// If true, rejects candidates that would be closer to the player along nearly the same direction as an existing target.
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spawn|AntiOcclusion")
 	bool bRejectIfOccludesExistingTargets = true;
@@ -79,7 +89,43 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spawn|Pacing", meta = (ClampMin = "1"))
 	int32 TargetsPerWave = 10;
 
-	// -------- Debug --------
+	// -------- NEW: Portal defaults + pooling --------
+	// If set, archetypes without PortalClassOverride will use this portal class.
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spawn|Portal")
+	TSubclassOf<APortalVfxActor> DefaultPortalClass;
+
+	// Global toggle: allows you to disable portals everywhere quickly (for perf tests).
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spawn|Portal")
+	bool bEnablePortals = true;
+
+	// If true, subsystem will pool portals instead of spawning/destroying them.
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spawn|Portal")
+	bool bUsePortalPooling = true;
+
+	// How many portal actors to prewarm at StartWaves (per portal class).
+	// Keep small on Quest; pooling is mostly about avoiding spikes.
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spawn|Portal", meta = (ClampMin = "0", ClampMax = "32"))
+	int32 PortalPoolPrewarmPerClass = 6;
+
+	// Hard cap to avoid runaway actor counts.
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spawn|Portal", meta = (ClampMin = "0", ClampMax = "128"))
+	int32 PortalPoolMaxPerClass = 24;
+
+	// Optional global scale multiplier applied to per-archetype PortalDiameterCm.
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spawn|Portal", meta = (ClampMin = "0.1", ClampMax = "5.0"))
+	float PortalDiameterGlobalScale = 1.0f;
+
+	// -------- NEW: Start gate / tutorial / passthrough debug overrides --------
+	// If true, spawner will ignore any tutorial/passthrough gating and start immediately.
+	// This is your “just start spawning right now” switch for iteration.
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spawn|Debug")
+	bool bDebugBypassStartGate = false;
+
+	// If true, subsystem will auto-start waves on BeginPlay when Config is assigned (even if your normal flow waits).
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spawn|Debug")
+	bool bDebugAutoStartWaves = false;
+
+	// -------- Debug (existing) --------
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spawn|Debug")
 	bool bDebugForceTargetsVisible = false;
 
