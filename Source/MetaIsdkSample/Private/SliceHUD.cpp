@@ -108,22 +108,4 @@ void ASliceHUD::BindToHealthComponent()
 	Health->OnDied.AddDynamic(this, &ASliceHUD::HandlePlayerDied);
 }
 
-void ASliceHUD::SetThreatRing(const FVector2D& ThreatDir, float Intensity, float ConeHalfAngleDeg)
-{
-	UWorld* World = GetWorld();
-	if (!World)
-	{
-		return;
-	}
 
-	APlayerController* PC = UGameplayStatics::GetPlayerController(World, 0);
-	ASlicePlayerController* SlicePC = Cast<ASlicePlayerController>(PC);
-	if (!SlicePC)
-	{
-		// If you forgot to set your GameMode PlayerControllerClass, you'll land here.
-		UE_LOG(LogTemp, Verbose, TEXT("SliceHUD: PlayerController is not ASlicePlayerController (cannot forward threat ring)."));
-		return;
-	}
-
-	SlicePC->SetThreatRing(ThreatDir, Intensity, ConeHalfAngleDeg);
-}

@@ -34,12 +34,6 @@ public:
 	UPROPERTY(Transient)
 	TObjectPtr<ASliceTutorialModalIsdkActor> ActiveModal = nullptr;
 
-	// -------------------------
-	// Threat Ring API (forwarder to PlayerController)
-	// -------------------------
-	UFUNCTION(BlueprintCallable, Category = "Threat UI")
-	void SetThreatRing(const FVector2D& ThreatDir, float Intensity, float ConeHalfAngleDeg);
-
 protected:
 	TWeakObjectPtr<USceneComponent> TutorialAnchor;
 
